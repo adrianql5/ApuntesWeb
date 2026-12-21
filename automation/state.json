@@ -1,7 +1,7 @@
 {
   "vaults": {
     "2-1": {
-      "fecha": "2026-12-15T20:00:23.208Z",
+      "fecha": "2026-12-21T15:27:21.426Z",
       "hashes": {
         "AED/1. ÁRBOLES BINARIOS.md": "125e4a6b730c773b5d0a1e65999613a734cebec2",
         "AED/2. ESTRUCTURAS PARA BÚSQUEDA.md": "2dc7ffe18a9f58a6d16b387c0d8a61fa539b1782",
@@ -35,14 +35,14 @@
         "REDES/5. Capa de Enlace.md": "369ecb02cf2242aaa126f0163b3565597f82093b",
         "SISTEMAS OPERATIVOS/1. Introduccion.md": "a3936c6b0aeb45597f94732545cd638cd8abca86",
         "SISTEMAS OPERATIVOS/2. Procesos e Hilos.md": "337b8e73f55ea7c5d0368e4ce18f956d33f451ed",
-        "SISTEMAS OPERATIVOS/3. Memoria.md": "e0d48ea37ca4a34f1dcadfa79e4c474b5948b502",
+        "SISTEMAS OPERATIVOS/3. Memoria.md": "481297dafef94883baf465554ac78412e38df1c2",
         "SISTEMAS OPERATIVOS/4. Sistema de Archivos.md": "bcfd44d706cbcaa42d70140ff7fd156f90beae81",
         "SISTEMAS OPERATIVOS/5. Entrada-Salida.md": "5f0e8a879df7a3830aaa91cb0d58ede4d05afffb",
         "README.md": "7d20c23b26d22ab477296ba9c516169c04497c47"
       }
     },
     "2-2": {
-      "fecha": "2026-12-15T20:00:23.213Z",
+      "fecha": "2026-12-21T15:27:21.427Z",
       "hashes": {
         "AQRCOMP/1. Sistemas Multinúcleo.md": "16bacebaf0fdc589b11186fa040f06f8e9add308",
         "AQRCOMP/2. Segmentación.md": "7ef25c0c2197520b7ab1c2c78f4c894d81748ee6",
@@ -84,7 +84,7 @@
       }
     },
     "3-1": {
-      "fecha": "2026-12-15T20:00:23.214Z",
+      "fecha": "2026-12-21T15:27:21.428Z",
       "hashes": {
         "ASR/1. Instalación de Linux Debian.md": "c18dfa35e160f960860b69eba5404740c720541c",
         "ASR/2. Instalación de Software.md": "f4b321001a6b3ed9ab66ac01304aebc3ea9d1b05",
@@ -122,7 +122,7 @@
       }
     },
     "3-2": {
-      "fecha": "2026-12-15T20:00:23.215Z",
+      "fecha": "2026-12-21T15:27:21.429Z",
       "hashes": {
         "CIBER/1. Introducción.md": "c9049b66b0d8490e6d339c0b317566c965ec22bb",
         "CIBER/2. Criptografía.md": "05f85a60edc24c58290103b5c0b89fb34ca5ec2c",
@@ -151,7 +151,7 @@
       }
     },
     "legacy": {
-      "fecha": "2026-12-15T20:00:23.218Z",
+      "fecha": "2026-12-21T15:27:21.430Z",
       "hashes": {
         "Algebra/README.md": "cb0a10e15606ee89eac28d25f3ad9ed336044f92",
         "Calculo/README.md": "aa67f3533d3776381d2e91c7575eebaa509b8a13",
@@ -166,7 +166,7 @@
       }
     },
     "4-1": {
-      "fecha": "2026-12-15T20:00:23.217Z",
+      "fecha": "2026-12-21T15:27:21.430Z",
       "hashes": {
         "COMPNU/1. Introducción a la computación en la nube.md": "0187173ef64839bb2e4c24cf0b4a314c2035e161",
         "COMPNU/2. Mecanismos de virtualización.md": "8b7b5cd30370e65b09d135b7ae251799234e7ead",
@@ -194,8 +194,8 @@
         "ENSER/5. Más allá de REST.md": "10329c4e8243b4415e209576b07a38eac20549d7",
         "IPO/1. Introducción a la IPO.md": "0395f5b724597c49cbdc174042a71d6979c02821",
         "IPO/2. El factor humano.md": "4324b709b9af670534411f4a7eaa0d93fb37e9db",
-        "IPO/3. Prototipado y evaluación.md": "ff5d4e51b7b5bf6a47bb28c29baa474ac55f9ce6",
-        "IPO/4. Diseño centrado en el usuario.md": "4832910182a8e0ef72cb4e6d3b00f6dc8ebf7ad8",
+        "IPO/3. Prototipado y evaluación.md": "b7b7b11dcec03277e0246313a895143121b35196",
+        "IPO/4. Diseño centrado en el usuario.md": "575c4f420074565377b88ea9bc35bbe335355eff",
         "IPO/5. Diseño gráfico. Principios, estándares y guías.md": "7b64debb02eb4ee11251291264fac11a61b95f76",
         "IPO/6. Accesibilidad.md": "d4600e673dba26296347c4c245d3eb10e7c9cc2d",
         "IPO/7. Estilos y paradigmas de interacción.md": "54e8542e7626071de5ec82c2185a2a4c86666a04",

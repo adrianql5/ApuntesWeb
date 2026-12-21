@@ -1,34 +1,20 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync, statSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, basename, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
-import puppeteer from 'puppeteer-core';
-import { RAIZ } from './config.js';
 import { escanearTodo } from './scanner.js';
-import { crearMarkdown, renderNota } from './markdown.js';
-import { aplicar, escaparHtml, ORDINAL_CURSO, nombreCuatri } from './render.js';
+import { obsidianAMarkdown } from './markdown.js';
+import { ORDINAL_CURSO, nombreCuatri } from './render.js';
 
-// Navegadores Chromium en orden de preferencia (o CHROME_PATH del entorno)
-const NAVEGADORES = [
-  process.env.CHROME_PATH,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
-  '/Applications/Chromium.app/Contents/MacOS/Chromium',
-  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
-].filter(Boolean);
-
-function rutaNavegador() {
-  const ruta = NAVEGADORES.find((r) => existsSync(r));
-  if (!ruta) {
-    throw new Error(
-      'No se encontró ningún navegador Chromium para generar PDFs.\n' +
-      'Instala Google Chrome o Brave, o define CHROME_PATH.'
-    );
-  }
-  return ruta;
-}
+// Los PDFs se maquetan con Typst usando la plantilla personal @local/informe
+// (la misma que usa md2pdf): portada, índice, cabecera y numeración de página.
+// El Markdown de las notas lo interpreta cmarker y las fórmulas LaTeX, mitex.
+const PAQUETES_TYPST = [
+  '#import "@local/informe:0.1.0": informe',
+  '#import "@preview/cmarker:0.1.10"',
+  '#import "@preview/mitex:0.2.8": mitex',
+].join('\n');
 
 // Las imágenes de las bóvedas son recortes a resolución completa (PNG de hasta
 // 3 MB); dentro del PDF basta con 1400 px en JPEG. Se convierten con sips (macOS)
@@ -56,6 +42,45 @@ function imagenParaPdf(abs) {
   }
 }
 
+// Texto Typst entre comillas
+const cadena = (s) => JSON.stringify(s);
+
+// Documento Typst de una asignatura: cada nota es un capítulo en página nueva
+function documentoTypst({ titulo, subtitulo, asignatura, fecha, archivosNotas }) {
+  const capitulos = archivosNotas.map(({ titulo: t, archivo }) => `#nota(${cadena(t)}, ${cadena(archivo)})`);
+  return `${PAQUETES_TYPST}
+
+// El índice solo lista los temas, no cada apartado
+#set outline(depth: 1)
+#show: informe.with(titulo: ${cadena(titulo)}, subtitulo: ${cadena(subtitulo)},
+  asignatura: ${cadena(asignatura)}, fecha: ${cadena(fecha)})
+// Los títulos de las notas ya traen su número ("3. Memoria virtual")
+#set heading(numbering: none)
+// Citas y callouts de Obsidian: recuadro con barra lateral
+#show quote.where(block: true): it => block(width: 100%, inset: 8pt, radius: 2pt,
+  fill: luma(246), stroke: (left: 2pt + rgb("#1a4f9c")), it.body)
+
+// Imagen centrada a su tamaño natural, pero como mucho al 85 % del ancho
+// y 12 cm de alto (las capturas a pantalla completa no ocupan la página entera)
+#let imagen(path) = layout(area => {
+  let natural = measure(image(path))
+  let ancho = calc.min(natural.width, 0.85 * area.width,
+    natural.width * (12cm / calc.max(natural.height, 1pt)))
+  align(center, image(path, width: ancho))
+})
+
+#let nota(titulo, archivo) = {
+  pagebreak(weak: true)
+  heading(level: 1, titulo)
+  // Los "# " de la nota pasan a nivel 2 para quedar por debajo del título del tema
+  cmarker.render(read(archivo), math: mitex, h1-level: 2,
+    scope: (image: (path, alt: none) => imagen(path)))
+}
+
+${capitulos.join('\n')}
+`;
+}
+
 // Si un PDF supera este tamaño (GitHub avisa a partir de 50 MB y rechaza >100 MB)
 // se divide por temas en partes: <id>-parte-1.pdf, <id>-parte-2.pdf…
 const PDF_MAX_BYTES = (Number(process.env.APUNTES_PDF_MAX_MB) || 45) * 1024 * 1024;
@@ -73,11 +98,17 @@ export function pdfsAsignatura(dirSalida, id) {
     .map(([f]) => `pdf/${f}`);
 }
 
+function comprobarTypst() {
+  try {
+    execFileSync('typst', ['--version'], { stdio: 'ignore' });
+  } catch {
+    throw new Error('No se encontró typst para generar PDFs. Instálalo con: brew install typst');
+  }
+}
+
 export async function generarPdfs(config, { soloCambiadas = false } = {}) {
+  comprobarTypst();
   const vaults = escanearTodo(config);
-  const md = crearMarkdown();
-  const plantilla = readFileSync(join(RAIZ, 'frontend', 'templates', 'pdf.html'), 'utf8');
-  const katexCss = pathToFileURL(join(RAIZ, 'backend', 'node_modules', 'katex', 'dist', 'katex.min.css')).href;
   const dirPdf = join(config.rutaSalida, 'pdf');
   mkdirSync(dirPdf, { recursive: true });
 
@@ -98,102 +129,86 @@ export async function generarPdfs(config, { soloCambiadas = false } = {}) {
     }
   }
 
-  const navegador = await puppeteer.launch({
-    executablePath: rutaNavegador(),
-    headless: true,
-  });
   const dirTmp = join(tmpdir(), `apuntesweb-pdf-${process.pid}`);
   mkdirSync(dirTmp, { recursive: true });
+  const fecha = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long' });
+  let fallidas = 0;
 
   try {
-    const pagina = await navegador.newPage();
-    const fecha = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long' });
-
     for (const v of vaults) {
       for (const a of v.asignaturas) {
         const id = `${v.curso}-${v.cuatri}-${a.slug}`;
         if (filtro && !filtro.has(id)) continue;
 
-        const cuerpo = a.notas.map((n) => {
-          const ctx = {
-            asignatura: a, vault: v, dirBase: a.ruta, rel: '',
-            srcImagen: (abs) => pathToFileURL(imagenParaPdf(abs)).href,
-            buscarNota: () => null, // dentro del PDF los enlaces entre notas no aplican
-          };
-          const { html } = renderNota(md, readFileSync(n.ruta, 'utf8'), ctx);
-          return `<section class="nota-pdf"><h1 class="nota-pdf-titulo">${escaparHtml(n.titulo)}</h1>\n${html}</section>`;
+        // Una carpeta por asignatura con el Markdown ya convertido de cada nota
+        const dirAsig = join(dirTmp, id);
+        mkdirSync(dirAsig, { recursive: true });
+        const notas = a.notas.map((n, i) => {
+          const archivo = `nota-${i + 1}.md`;
+          writeFileSync(join(dirAsig, archivo), obsidianAMarkdown(readFileSync(n.ruta, 'utf8'), a, v, dirname(n.ruta), imagenParaPdf));
+          return { titulo: n.titulo, archivo };
         });
 
         const temas = (desde, hasta) => (hasta - desde === 1 ? `tema ${hasta}` : `temas ${desde + 1}–${hasta}`);
 
-        // Renderiza las secciones [desde, hasta) en un PDF y devuelve su tamaño
-        const renderizar = async (desde, hasta, ruta, parte) => {
-          const html = aplicar(plantilla, {
+        // Compila las notas [desde, hasta) en un PDF y devuelve su tamaño
+        const compilar = (desde, hasta, ruta, parte) => {
+          const typ = join(dirAsig, `${basename(ruta, '.pdf')}.typ`);
+          writeFileSync(typ, documentoTypst({
             titulo: a.nombre + (parte ? ` (parte ${parte})` : ''),
-            subtitulo: `${ORDINAL_CURSO[v.curso] ?? `Curso ${v.curso}`} · ${nombreCuatri(v.cuatri)} · ` +
-              (parte ? `${temas(desde, hasta)} de ${a.notas.length}` : `${a.notas.length} temas`),
+            subtitulo: 'Apuntes · ' + (parte ? `${temas(desde, hasta)} de ${notas.length}` : `${notas.length} temas`),
+            asignatura: `${ORDINAL_CURSO[v.curso] ?? `Curso ${v.curso}`} · ${nombreCuatri(v.cuatri)}`,
             fecha,
-            url: config.urlPublica ?? '',
-            katexCss,
-            cuerpo: cuerpo.slice(desde, hasta).join('\n'),
-          });
-          const rutaHtml = join(dirTmp, `${id}.html`);
-          writeFileSync(rutaHtml, html);
-          await pagina.goto(pathToFileURL(rutaHtml).href, { waitUntil: 'networkidle0', timeout: 120000 });
-          await imprimir(ruta);
+            archivosNotas: notas.slice(desde, hasta),
+          }));
+          // --root / para que typst pueda leer las imágenes por ruta absoluta
+          execFileSync('typst', ['compile', '--root', '/', typ, ruta], { stdio: ['ignore', 'ignore', 'pipe'] });
           return statSync(ruta).size;
         };
-
-        const imprimir = (ruta) => pagina.pdf({
-          path: ruta,
-          format: 'A4',
-          printBackground: true,
-          margin: { top: '18mm', bottom: '16mm', left: '15mm', right: '15mm' },
-          displayHeaderFooter: true,
-          headerTemplate: '<span></span>',
-          footerTemplate:
-            `<div style="width:100%;font-size:8px;color:#6b7280;padding:0 15mm;display:flex;justify-content:space-between;">` +
-            `<span>${escaparHtml(a.nombre)} · ApuntesWeb</span>` +
-            `<span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
-        });
 
         // Se borra cualquier versión anterior (entera o por partes) antes de generar
         for (const f of pdfsAsignatura(config.rutaSalida, id)) rmSync(join(config.rutaSalida, f));
 
-        const rutaEntera = join(dirPdf, `${id}.pdf`);
-        const tamano = await renderizar(0, cuerpo.length, rutaEntera, null);
-        if (tamano <= PDF_MAX_BYTES || cuerpo.length < 2) {
-          console.log(`  ✓ pdf/${id}.pdf (${a.notas.length} temas, ${(tamano / 1048576).toFixed(1)} MB)`);
-          continue;
-        }
+        try {
+          const rutaEntera = join(dirPdf, `${id}.pdf`);
+          const tamano = compilar(0, notas.length, rutaEntera, null);
+          if (tamano <= PDF_MAX_BYTES || notas.length < 2) {
+            console.log(`  ✓ pdf/${id}.pdf (${notas.length} temas, ${(tamano / 1048576).toFixed(1)} MB)`);
+            continue;
+          }
 
-        // Demasiado grande: repartir los temas en el mínimo nº de partes que quepan
-        rmSync(rutaEntera);
-        let partes = Math.ceil(tamano / PDF_MAX_BYTES);
-        for (;;) {
-          const porParte = Math.ceil(cuerpo.length / partes);
-          const generadas = [];
-          let cabe = true;
-          for (let p = 0, desde = 0; desde < cuerpo.length; p++, desde += porParte) {
-            const hasta = Math.min(desde + porParte, cuerpo.length);
-            const ruta = join(dirPdf, `${id}-parte-${p + 1}.pdf`);
-            const t = await renderizar(desde, hasta, ruta, p + 1);
-            generadas.push({ ruta, t, desde, hasta });
-            if (t > PDF_MAX_BYTES && hasta - desde > 1) cabe = false;
-          }
-          if (cabe || partes >= cuerpo.length) {
-            for (const g of generadas) {
-              console.log(`  ✓ pdf/${id}-parte-${generadas.indexOf(g) + 1}.pdf (${temas(g.desde, g.hasta)}, ${(g.t / 1048576).toFixed(1)} MB)`);
+          // Demasiado grande: repartir los temas en el mínimo nº de partes que quepan
+          rmSync(rutaEntera);
+          let partes = Math.ceil(tamano / PDF_MAX_BYTES);
+          for (;;) {
+            const porParte = Math.ceil(notas.length / partes);
+            const generadas = [];
+            let cabe = true;
+            for (let p = 0, desde = 0; desde < notas.length; p++, desde += porParte) {
+              const hasta = Math.min(desde + porParte, notas.length);
+              const ruta = join(dirPdf, `${id}-parte-${p + 1}.pdf`);
+              const t = compilar(desde, hasta, ruta, p + 1);
+              generadas.push({ ruta, t, desde, hasta });
+              if (t > PDF_MAX_BYTES && hasta - desde > 1) cabe = false;
             }
-            break;
+            if (cabe || partes >= notas.length) {
+              generadas.forEach((g, i) => {
+                console.log(`  ✓ pdf/${id}-parte-${i + 1}.pdf (${temas(g.desde, g.hasta)}, ${(g.t / 1048576).toFixed(1)} MB)`);
+              });
+              break;
+            }
+            for (const g of generadas) rmSync(g.ruta);
+            partes++;
           }
-          for (const g of generadas) rmSync(g.ruta);
-          partes++;
+        } catch (err) {
+          // Un fallo de typst en una asignatura no impide generar las demás
+          fallidas++;
+          console.error(`  ✗ pdf/${id}: typst falló\n${String(err.stderr ?? err.message).trim()}`);
         }
       }
     }
   } finally {
-    await navegador.close();
     rmSync(dirTmp, { recursive: true, force: true });
   }
+  if (fallidas) throw new Error(`PDF: ${fallidas} asignatura(s) no se pudieron generar.`);
 }

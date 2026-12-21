@@ -127,6 +127,44 @@ function pluginImagenesRelativas(md) {
 }
 
 // ---------------------------------------------------------------------------
+// PDF: Obsidian → Markdown estándar que entiende cmarker (Typst)
+// ---------------------------------------------------------------------------
+const RE_IMAGEN_MD = /!\[[^\]]*\]\(<?([^)>]+?)>?\)/g;
+const RE_CALLOUT_LINEA = /^((?:>[ \t]*)+)\[!([^\]]+)\][+-]?[ \t]*(.*)$/gm;
+
+const imagenRota = (nombre) => `*[imagen no encontrada: ${nombre}]*`;
+
+/**
+ * Para el PDF (Typst + cmarker): convierte la sintaxis propia de Obsidian a
+ * Markdown estándar. srcImagen(abs) da la ruta final de cada imagen.
+ */
+export function obsidianAMarkdown(texto, asignatura, vault, dirNota, srcImagen = (abs) => abs) {
+  // Imagen sin texto alternativo: la plantilla la pinta tal cual, ajustada al ancho
+  const imagen = (abs) => `![](<${srcImagen(abs)}>)`;
+  return texto
+    // ![[imagen.png|300]] → imagen con ruta absoluta; ![[Nota]] → nombre en texto
+    .replace(RE_EMBED, (_, objetivo) => {
+      objetivo = objetivo.trim();
+      if (!esImagen(objetivo)) return objetivo;
+      const abs = resolverImagen(objetivo, asignatura, vault);
+      return abs ? imagen(abs) : imagenRota(objetivo);
+    })
+    // [[Nota|alias]] → texto visible (los enlaces entre notas no aplican en el PDF)
+    .replace(RE_WIKILINK, (_, objetivo, _g2, alias) => (alias ?? objetivo).trim())
+    // ![](ruta/relativa.png) → ruta absoluta (carpeta de la nota o índice de la bóveda)
+    .replace(RE_IMAGEN_MD, (_, src) => {
+      // URL externa: Typst no descarga de internet, queda como enlace
+      if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return `[imagen externa](${src})`;
+      const limpio = decodeURIComponent(src);
+      const abs = existsSync(join(dirNota, limpio)) ? join(dirNota, limpio)
+        : resolverImagen(basename(limpio), asignatura, vault);
+      return abs ? imagen(abs) : imagenRota(limpio);
+    })
+    // > [!tip] Título → cita con el título en negrita
+    .replace(RE_CALLOUT_LINEA, (_, prefijo, tipo, titulo) => `${prefijo}**${titulo.trim() || tipo}**\n${prefijo.trimEnd()}`);
+}
+
+// ---------------------------------------------------------------------------
 // Renderer
 // ---------------------------------------------------------------------------
 export function crearMarkdown() {

@@ -35,10 +35,11 @@ function ordenarNotas(a, b) {
   return a.archivo.localeCompare(b.archivo, 'es');
 }
 
-function escanearAsignatura(nombre, ruta, ignoradas, slugAsig) {
+function escanearAsignatura(nombre, ruta, ignoradas, notasIgnoradas, slugAsig) {
   const slugNota = crearSlugger();
   const notas = readdirSync(ruta, { withFileTypes: true })
-    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md') && e.name !== 'README.md')
+    .filter((e) => e.isFile() && e.name.toLowerCase().endsWith('.md') && e.name !== 'README.md' &&
+      !notasIgnoradas.some((re) => re.test(e.name)))
     .map((e) => {
       const m = e.name.match(/^(\d+)\./);
       return {
@@ -67,7 +68,7 @@ export function escanearVault({ curso, cuatri, ruta }, config) {
   const ignoradas = config.carpetasIgnoradas;
   const slugAsig = crearSlugger();
   const asignaturas = subcarpetas(ruta, ignoradas)
-    .map((nombre) => escanearAsignatura(nombre, join(ruta, nombre), ignoradas, slugAsig(nombre)))
+    .map((nombre) => escanearAsignatura(nombre, join(ruta, nombre), ignoradas, config.notasIgnoradas, slugAsig(nombre)))
     .filter((a) => a.notas.length > 0);
 
   const rutaReadme = join(ruta, 'README.md');

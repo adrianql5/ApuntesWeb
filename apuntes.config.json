@@ -32,6 +32,9 @@
       "ruta": "/Users/adrianql5/Desktop/4-TEORIA-1-CUATRI"
     }
   ],
+  "notasIgnoradas": [
+    "^Examen - "
+  ],
   "carpetasIgnoradas": [
     ".obsidian",
     ".git",

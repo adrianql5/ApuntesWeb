@@ -33,5 +33,7 @@ export function cargarConfig() {
   validar(config);
   config.rutaSalida = join(RAIZ, config.salida);
   config.carpetasIgnoradas = new Set(config.carpetasIgnoradas ?? []);
+  // Notas que no se publican (p. ej. las de preparación de examen): regex sobre el nombre de archivo
+  config.notasIgnoradas = (config.notasIgnoradas ?? []).map((r) => new RegExp(r));
   return config;
 }

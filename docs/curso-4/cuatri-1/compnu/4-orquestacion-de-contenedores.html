@@ -374,7 +374,7 @@ docker service scale &lt;SERVICIO&gt;=&lt;N&gt;
 <h2>4.5.1 Componentes del manager (plano de control)</h2>
 <ul>
 <li><strong>API server</strong> (<code>kube-apiserver</code>): expone la API de k8s como <strong>API REST</strong>; es la <strong>puerta de entrada</strong> al clúster, gestiona autenticación y autorización y hace de túnel hacia los nodos. Admite varias instancias para balancear.</li>
-<li><strong>Scheduler</strong> (<code>kube-scheduler</code>): decide <strong>en qué nodo</strong> se ejecuta cada contenedor según los recursos libres y los pedidos. Puede haber varios.</li>
+<li><strong>Scheduler</strong> (<code>kube-scheduler</code>): decide <strong>en qué nodo</strong> se ejecuta cada <strong>pod</strong> (con todos sus contenedores, que van siempre juntos al mismo nodo) según los recursos libres de los nodos y los que pide el pod (sus <strong><code>requests</code></strong> de CPU y memoria), además de restricciones como etiquetas de nodo o afinidades. Puede haber varios.</li>
 <li><strong>Controller manager</strong> (<code>kube-controller-manager</code>): el <strong>cerebro</strong>; intenta que el estado de las aplicaciones coincida con el deseado. Agrupa varios controladores independientes:
 <ul>
 <li><strong>De nodos</strong>: vigila la salud de los nodos y mueve aplicaciones si uno falla.</li>

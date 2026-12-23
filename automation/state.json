@@ -1,7 +1,7 @@
 {
   "vaults": {
     "2-1": {
-      "fecha": "2026-12-21T15:27:21.426Z",
+      "fecha": "2026-12-23T20:35:13.438Z",
       "hashes": {
         "AED/1. ÁRBOLES BINARIOS.md": "125e4a6b730c773b5d0a1e65999613a734cebec2",
         "AED/2. ESTRUCTURAS PARA BÚSQUEDA.md": "2dc7ffe18a9f58a6d16b387c0d8a61fa539b1782",
@@ -42,7 +42,7 @@
       }
     },
     "2-2": {
-      "fecha": "2026-12-21T15:27:21.427Z",
+      "fecha": "2026-12-23T20:35:13.439Z",
       "hashes": {
         "AQRCOMP/1. Sistemas Multinúcleo.md": "16bacebaf0fdc589b11186fa040f06f8e9add308",
         "AQRCOMP/2. Segmentación.md": "7ef25c0c2197520b7ab1c2c78f4c894d81748ee6",
@@ -84,7 +84,7 @@
       }
     },
     "3-1": {
-      "fecha": "2026-12-21T15:27:21.428Z",
+      "fecha": "2026-12-23T20:35:13.440Z",
       "hashes": {
         "ASR/1. Instalación de Linux Debian.md": "c18dfa35e160f960860b69eba5404740c720541c",
         "ASR/2. Instalación de Software.md": "f4b321001a6b3ed9ab66ac01304aebc3ea9d1b05",
@@ -122,7 +122,7 @@
       }
     },
     "3-2": {
-      "fecha": "2026-12-21T15:27:21.429Z",
+      "fecha": "2026-12-23T20:35:13.441Z",
       "hashes": {
         "CIBER/1. Introducción.md": "c9049b66b0d8490e6d339c0b317566c965ec22bb",
         "CIBER/2. Criptografía.md": "05f85a60edc24c58290103b5c0b89fb34ca5ec2c",
@@ -151,7 +151,7 @@
       }
     },
     "legacy": {
-      "fecha": "2026-12-21T15:27:21.430Z",
+      "fecha": "2026-12-23T20:35:13.442Z",
       "hashes": {
         "Algebra/README.md": "cb0a10e15606ee89eac28d25f3ad9ed336044f92",
         "Calculo/README.md": "aa67f3533d3776381d2e91c7575eebaa509b8a13",
@@ -166,12 +166,12 @@
       }
     },
     "4-1": {
-      "fecha": "2026-12-21T15:27:21.430Z",
+      "fecha": "2026-12-23T20:35:13.442Z",
       "hashes": {
         "COMPNU/1. Introducción a la computación en la nube.md": "0187173ef64839bb2e4c24cf0b4a314c2035e161",
         "COMPNU/2. Mecanismos de virtualización.md": "8b7b5cd30370e65b09d135b7ae251799234e7ead",
         "COMPNU/3. Aplicaciones y servicios en la nube.md": "fd2c83229bc2b41783277c71f0d994136c3d7842",
-        "COMPNU/4. Orquestación de contenedores.md": "f69b086bcb9cf872d209e6da1a3a787d5e5fbeba",
+        "COMPNU/4. Orquestación de contenedores.md": "8130c0649fcfd8c2b01c8607d336e9a11fd5e9a0",
         "COMPNU/5. Microservicios.md": "d6630fa8193ff1cab646f53358ece036ed910d09",
         "COMPNU/6. Serverless.md": "ce5c51cef9f8277a2e9349c1b33d5328835510cb",
         "ENCO/1. Formatos de Servidores - Racks y Blades.md": "dd598c2df0b41281907ef79e58088ad2084680ac",
